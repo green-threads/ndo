@@ -1,6 +1,7 @@
 package recipe
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -25,10 +26,15 @@ var tokenPattern = regexp.MustCompile(`\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*(\|\s*r
 // interpolates them into Command, producing the final shell command line.
 //
 // Missing required params are a hard error (never silently rendered
-// empty), and so is a value the shell can't take as one argument. Args
+// empty), and so is a value the shell can't take as one argument or a
+// placeholder inside quotes (see CheckPlaceholders). Args
 // beyond the declared params are appended raw (quoted) to the end of the
 // command, covering ad-hoc passthrough like `ndo test -- -run TestFoo`.
 func (r Recipe) Bind(args []string) (string, error) {
+	if err := CheckPlaceholders(r.Command); err != nil {
+		return "", err
+	}
+
 	bound := make(map[string]string, len(r.Params))
 	for i, name := range r.Params {
 		if i >= len(args) {
@@ -58,7 +64,11 @@ func (r Recipe) Bind(args []string) (string, error) {
 	}
 	b.WriteString(r.Command[end:])
 
-	for _, arg := range args[len(r.Params):] {
+	extra := args[len(r.Params):]
+	if len(extra) > 0 && insideQuotes(r.Command) {
+		return "", errors.New("the recipe ends inside quotes, so extra arguments can't be added to it safely")
+	}
+	for _, arg := range extra {
 		b.WriteString(" ")
 		quoted, err := QuoteArg(b.String(), arg)
 		if err != nil {
@@ -68,4 +78,19 @@ func (r Recipe) Bind(args []string) (string, error) {
 	}
 
 	return b.String(), nil
+}
+
+// CheckPlaceholders returns an error for the first {{param}} in command
+// that sits inside quotes, as in "{{file}}". The value's own quotes would
+// close the recipe's quotes instead, so a value could run commands. ndo
+// quotes every value itself, so the recipe's quotes aren't needed.
+// {{param|raw}} is left alone: it is inserted as written anyway.
+func CheckPlaceholders(command string) error {
+	for _, m := range tokenPattern.FindAllStringSubmatchIndex(command, -1) {
+		if m[4] < 0 && insideQuotes(command[:m[0]]) {
+			name := command[m[2]:m[3]]
+			return fmt.Errorf("{{%s}} is inside quotes in the recipe; remove the quotes around it, because ndo quotes the value itself", name)
+		}
+	}
+	return nil
 }

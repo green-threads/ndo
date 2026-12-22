@@ -110,3 +110,14 @@ func TestAddDefaultsToCentral(t *testing.T) {
 		t.Fatalf("expected recipe to land in central.toml")
 	}
 }
+
+func TestAddRejectsQuotedPlaceholder(t *testing.T) {
+	h := newTestRoot(t, "add", "ci", `git commit -m "{{msg}}"`, "--param", "msg", "--local")
+	err := h.Execute()
+	if err == nil || !strings.Contains(err.Error(), "remove the quotes around it") {
+		t.Fatalf("error = %v, want the advice to remove the quotes", err)
+	}
+	if _, ok := config.SearchUpward(h.deps.Cwd, config.LocalFileName()); ok {
+		t.Fatalf("a local file was written despite the error")
+	}
+}

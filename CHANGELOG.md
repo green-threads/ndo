@@ -12,6 +12,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - On Windows, a crafted argument could run a second command. `cmd` expands
   `%NAME%` even inside quotes, and a value could use that to end ndo's
   quoting early. A `%` in an argument is now always plain text.
+- On every system, quotes around a placeholder (`git commit -m "{{msg}}"`)
+  let an argument run its own commands, because they cancel the quotes
+  ndo adds. `ndo add` and running such a recipe now stop with an error that
+  says to remove the quotes. `{{msg|raw}}` is not affected.
 
 ### Fixed
 

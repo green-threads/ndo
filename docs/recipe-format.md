@@ -67,6 +67,13 @@ command = "grep -rn {{pattern|raw}} ."
 params = ["pattern"]
 ```
 
+Don't put quotes around a placeholder, as in `git commit -m "{{msg}}"`.
+`ndo` already quotes the value, and the recipe's quotes would undo that:
+a value could then run its own commands. `ndo add` refuses such a recipe,
+and so does running one from a hand-edited file. Write `git commit -m
+{{msg}}` instead. Inside `$( )` or backticks, quotes start afresh, so
+`echo "$(cat {{file}})"` is fine.
+
 On Windows, recipes run through `cmd`, which adds two details:
 
 - A value can't contain a line break or an unpaired `"`. Neither can safely

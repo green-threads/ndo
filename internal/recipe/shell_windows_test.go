@@ -125,3 +125,25 @@ func TestDefaultShell(t *testing.T) {
 		t.Fatalf("DefaultShell() = %v, want [cmd /C]", got)
 	}
 }
+
+func TestInsideQuotes(t *testing.T) {
+	tests := []struct {
+		text string
+		want bool
+	}{
+		{"", false},
+		{"echo ", false},
+		{`echo "`, true},
+		{`echo "a" `, false},
+		{"echo '", false},
+		{`echo ^" `, false},
+		{`echo "^" `, false},
+		{`echo "a^" "`, true},
+		{`echo \"`, true},
+	}
+	for _, tt := range tests {
+		if got := insideQuotes(tt.text); got != tt.want {
+			t.Errorf("insideQuotes(%q) = %v, want %v", tt.text, got, tt.want)
+		}
+	}
+}

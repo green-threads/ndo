@@ -125,3 +125,23 @@ func QuoteArg(before, s string) (string, error) {
 func needsQuoting(r rune) bool {
 	return unicode.IsSpace(r) || unicode.IsControl(r) || strings.ContainsRune(`"%&(),;<=>^|`, r)
 }
+
+// insideQuotes reports whether the end of text is inside quotes for cmd.
+// QuoteArg starts by switching cmd into quotes, so there it would switch
+// cmd out instead, and the value could run commands.
+//
+// Every " switches, except one escaped by ^ outside quotes.
+func insideQuotes(text string) bool {
+	in := false
+	for i := 0; i < len(text); i++ {
+		switch text[i] {
+		case '^':
+			if !in {
+				i++
+			}
+		case '"':
+			in = !in
+		}
+	}
+	return in
+}

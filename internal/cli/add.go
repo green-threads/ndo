@@ -37,6 +37,10 @@ func newAddCmd(deps Deps) *cobra.Command {
 }
 
 func runAdd(deps Deps, stdout io.Writer, name, command string, params, dependsOn []string, description string, local bool) error {
+	if err := recipe.CheckPlaceholders(command); err != nil {
+		return err
+	}
+
 	targetPath, err := targetFilePath(deps, local)
 	if err != nil {
 		return err
