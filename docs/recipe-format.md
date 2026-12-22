@@ -67,6 +67,13 @@ command = "grep -rn {{pattern|raw}} ."
 params = ["pattern"]
 ```
 
+On Windows, recipes run through `cmd`, which adds two details:
+
+- A value can't contain a line break or an unpaired `"`. Neither can safely
+  go through `cmd`, so `ndo` stops with an error.
+- `--dry-run` prints the quoting `cmd` needs, which can look odd: `50% off`
+  shows up as `"50"%" off"`. The program still receives `50% off`.
+
 Referencing a `{{token}}` in `command` that isn't in `params` is an error —
 recipes fail loudly on typos rather than silently rendering an empty
 string.

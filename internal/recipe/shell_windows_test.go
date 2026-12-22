@@ -2,7 +2,12 @@
 
 package recipe
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+)
 
 func TestQuoteArg(t *testing.T) {
 	tests := []struct {
@@ -13,12 +18,102 @@ func TestQuoteArg(t *testing.T) {
 		{"empty", "", `""`},
 		{"simple", "main.go", "main.go"},
 		{"spaces", "hello world", `"hello world"`},
-		{"embedded double quote", `say "hi"`, `"say ""hi"""`},
+		{"embedded double quotes", `say "hi"`, `"say \"hi\""`},
+		{"special character between quotes", `x"&"y`, `"x\""&"\"y"`},
+		{"backslash before a quote", `a\"b"`, `"a\\\"b\""`},
+		{"trailing backslash, quoted", `C:\a b\`, `"C:\a b\\"`},
+		{"trailing backslash, no quoting needed", `C:\a\`, `C:\a\`},
+		{"ampersand", "a&b", `"a&b"`},
+		{"percent at the end", "100%", `"100%"`},
+		{"percent before a name", "%PATH%", `""%"PATH%"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := QuoteArg(tt.input); got != tt.want {
-				t.Fatalf("QuoteArg(%q) = %q, want %q", tt.input, got, tt.want)
+			got, err := QuoteArg("", tt.input)
+			if err != nil || got != tt.want {
+				t.Fatalf("QuoteArg(%q) = %q, %v, want %q", tt.input, got, err, tt.want)
+			}
+		})
+	}
+}
+
+// cmd reads parts of some recipes twice. Quoting that only survives one
+// reading would let a value run commands there.
+func TestArgsSurviveSecondReading(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// "forward" is a batch file that passes its arguments on, like npm.
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "forward.cmd"), []byte(`@"`+self+`" %*`), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+";"+os.Getenv("PATH"))
+
+	params := []string{"a", "b", "c", "d", "e"}
+	args := []string{
+		`fix "foo" bug`,
+		"50% off",
+		"& echo INJECTED &",
+		`a" & echo INJECTED & "`,
+		"%CMDCMDLINE:~-1%&echo INJECTED",
+	}
+	tests := []struct {
+		name    string
+		command string
+	}{
+		{"batch file", "forward {{a}} {{b}} {{c}} {{d}} {{e}}"},
+		{"pipe", "forward {{a}} {{b}} {{c}} {{d}} {{e}} | findstr ."},
+		{"for /f", `for /f "delims=" %i in ('forward {{a}} {{b}} {{c}} {{d}} {{e}}') do @echo %i`},
+		{"call", "call forward {{a}} {{b}} {{c}} {{d}} {{e}}"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			command, err := Recipe{Command: tt.command, Params: params}.Bind(args)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := receivedArgs(t, command); !slices.Equal(got, args) {
+				t.Fatalf("program received %q, want %q", got, args)
+			}
+		})
+	}
+}
+
+// A program reads \" as a literal quote, so the backslash in `dir\{{file}}`
+// must not end up right before an opening quote.
+func TestValueAfterBackslash(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Recipe{Command: `{{program}} dir\{{file}} end`, Params: []string{"program", "file"}}
+	command, err := r.Bind([]string{self, "my file.txt"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{`dir\my file.txt`, "end"}
+	if got := receivedArgs(t, command); !slices.Equal(got, want) {
+		t.Fatalf("program received %q, want %q", got, want)
+	}
+}
+
+func TestBindRejectsUnquotableValues(t *testing.T) {
+	r := Recipe{Command: "echo {{x}} end", Params: []string{"x"}}
+	tests := []struct {
+		name string
+		args []string
+	}{
+		{"LF in a param", []string{"a\nb"}},
+		{"CRLF in a param", []string{"a\r\nb"}},
+		{"LF in a leftover arg", []string{"ok", "a\nb"}},
+		{"unpaired quote", []string{`5" screen`}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got, err := r.Bind(tt.args); err == nil {
+				t.Fatalf("Bind(%q) = %q, want an error", tt.args, got)
 			}
 		})
 	}

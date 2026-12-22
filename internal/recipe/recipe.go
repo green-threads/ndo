@@ -25,9 +25,9 @@ var tokenPattern = regexp.MustCompile(`\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*(\|\s*r
 // interpolates them into Command, producing the final shell command line.
 //
 // Missing required params are a hard error (never silently rendered
-// empty). Args beyond the declared params are appended raw (quoted) to the
-// end of the command, covering ad-hoc passthrough like `ndo test -- -run
-// TestFoo`.
+// empty), and so is a value the shell can't take as one argument. Args
+// beyond the declared params are appended raw (quoted) to the end of the
+// command, covering ad-hoc passthrough like `ndo test -- -run TestFoo`.
 func (r Recipe) Bind(args []string) (string, error) {
 	bound := make(map[string]string, len(r.Params))
 	for i, name := range r.Params {
@@ -37,32 +37,35 @@ func (r Recipe) Bind(args []string) (string, error) {
 		bound[name] = args[i]
 	}
 
-	var interpErr error
-	interpolated := tokenPattern.ReplaceAllStringFunc(r.Command, func(match string) string {
-		groups := tokenPattern.FindStringSubmatch(match)
-		name, raw := groups[1], groups[2] != ""
+	var b strings.Builder
+	end := 0 // of the last token
+	for _, m := range tokenPattern.FindAllStringSubmatchIndex(r.Command, -1) {
+		b.WriteString(r.Command[end:m[0]])
+		end = m[1]
+		name, raw := r.Command[m[2]:m[3]], m[4] >= 0
 
 		value, ok := bound[name]
 		if !ok {
-			interpErr = fmt.Errorf("recipe references undeclared parameter: %s", name)
-			return match
+			return "", fmt.Errorf("recipe references undeclared parameter: %s", name)
 		}
-		if raw {
-			return value
+		if !raw {
+			var err error
+			if value, err = QuoteArg(b.String(), value); err != nil {
+				return "", fmt.Errorf("argument %s: %w", name, err)
+			}
 		}
-		return QuoteArg(value)
-	})
-	if interpErr != nil {
-		return "", interpErr
+		b.WriteString(value)
+	}
+	b.WriteString(r.Command[end:])
+
+	for _, arg := range args[len(r.Params):] {
+		b.WriteString(" ")
+		quoted, err := QuoteArg(b.String(), arg)
+		if err != nil {
+			return "", fmt.Errorf("argument %q: %w", arg, err)
+		}
+		b.WriteString(quoted)
 	}
 
-	if leftover := args[len(r.Params):]; len(leftover) > 0 {
-		quoted := make([]string, len(leftover))
-		for i, v := range leftover {
-			quoted[i] = QuoteArg(v)
-		}
-		interpolated = interpolated + " " + strings.Join(quoted, " ")
-	}
-
-	return interpolated, nil
+	return b.String(), nil
 }

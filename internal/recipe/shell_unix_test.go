@@ -18,8 +18,9 @@ func TestQuoteArg(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := QuoteArg(tt.input); got != tt.want {
-				t.Fatalf("QuoteArg(%q) = %q, want %q", tt.input, got, tt.want)
+			got, err := QuoteArg("", tt.input)
+			if err != nil || got != tt.want {
+				t.Fatalf("QuoteArg(%q) = %q, %v, want %q", tt.input, got, err, tt.want)
 			}
 		})
 	}

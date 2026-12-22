@@ -2,6 +2,15 @@ package recipe
 
 import "testing"
 
+// quote is QuoteArg for a value that needs no context and can't fail.
+func quote(s string) string {
+	quoted, err := QuoteArg("", s)
+	if err != nil {
+		panic(err)
+	}
+	return quoted
+}
+
 func TestRecipeBind(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -14,7 +23,7 @@ func TestRecipeBind(t *testing.T) {
 			name:   "exact param count",
 			recipe: Recipe{Command: "code {{file}}", Params: []string{"file"}},
 			args:   []string{"main.go"},
-			want:   func() string { return "code " + QuoteArg("main.go") },
+			want:   func() string { return "code " + quote("main.go") },
 		},
 		{
 			name:    "missing required param is hard error",
@@ -27,14 +36,14 @@ func TestRecipeBind(t *testing.T) {
 			recipe: Recipe{Command: "go test ./...", Params: []string{}},
 			args:   []string{"-run", "TestFoo"},
 			want: func() string {
-				return "go test ./... " + QuoteArg("-run") + " " + QuoteArg("TestFoo")
+				return "go test ./... " + quote("-run") + " " + quote("TestFoo")
 			},
 		},
 		{
 			name:   "value with spaces gets quoted",
 			recipe: Recipe{Command: "echo {{msg}}", Params: []string{"msg"}},
 			args:   []string{"hello world"},
-			want:   func() string { return "echo " + QuoteArg("hello world") },
+			want:   func() string { return "echo " + quote("hello world") },
 		},
 		{
 			name:   "raw escape hatch skips quoting",
@@ -74,7 +83,7 @@ func TestRecipeBind(t *testing.T) {
 			name:   "value with quote-significant character is escaped safely",
 			recipe: Recipe{Command: "echo {{msg}}", Params: []string{"msg"}},
 			args:   []string{`it's "quoted"`},
-			want:   func() string { return "echo " + QuoteArg(`it's "quoted"`) },
+			want:   func() string { return "echo " + quote(`it's "quoted"`) },
 		},
 	}
 

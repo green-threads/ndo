@@ -7,6 +7,22 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- On Windows, a crafted argument could run a second command. `cmd` expands
+  `%NAME%` even inside quotes, and a value could use that to end ndo's
+  quoting early. A `%` in an argument is now always plain text.
+
+### Fixed
+
+- On Windows, an argument with spaces reached the program in pieces, with
+  stray quotes (`ndo commit "fix a bug"` passed `"fix`, `a` and `bug"`).
+  Quotes written in a recipe's own command broke the same way. Both now
+  arrive as written.
+- On Windows, a line break in an argument silently cut off the rest of the
+  command. It's an error now, and so is an unpaired `"`: neither can safely
+  go through `cmd`.
+
 ## [1.1.0] - 2026-08-23
 
 ### Added
