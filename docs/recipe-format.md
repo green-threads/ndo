@@ -74,12 +74,16 @@ and so does running one from a hand-edited file. Write `git commit -m
 {{msg}}` instead. Inside `$( )` or backticks, quotes start afresh, so
 `echo "$(cat {{file}})"` is fine.
 
-On Windows, recipes run through `cmd`, which adds two details:
+On Windows, recipes run through `cmd`, which adds three details:
 
 - A value can't contain a line break or an unpaired `"`. Neither can safely
   go through `cmd`, so `ndo` stops with an error.
 - `--dry-run` prints the quoting `cmd` needs, which can look odd: `50% off`
   shows up as `"50"%" off"`. The program still receives `50% off`.
+- `cmd` doesn't look in the current folder for a program, only on `PATH`.
+  To run a script from the current folder, write `.\build.bat`, not
+  `build.bat`. This stops a script in a cloned repo from taking the place
+  of a real program such as `git`.
 
 Referencing a `{{token}}` in `command` that isn't in `params` is an error —
 recipes fail loudly on typos rather than silently rendering an empty

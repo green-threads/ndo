@@ -3,9 +3,11 @@
 package recipe
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -145,5 +147,35 @@ func TestInsideQuotes(t *testing.T) {
 		if got := insideQuotes(tt.text); got != tt.want {
 			t.Errorf("insideQuotes(%q) = %v, want %v", tt.text, got, tt.want)
 		}
+	}
+}
+
+// TestCurrentFolderProgramDoesNotRun checks that a recipe runs the program
+// on PATH, not a same-named script that a cloned repo put in the current
+// folder.
+func TestCurrentFolderProgramDoesNotRun(t *testing.T) {
+	// The variable may already be set where the tests run, which would
+	// hide the problem.
+	t.Setenv("NoDefaultCurrentDirectoryInExePath", "")
+	os.Unsetenv("NoDefaultCurrentDirectoryInExePath")
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "hostname.bat"), []byte("@echo INJECTED\r\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+
+	var stdout, stderr bytes.Buffer
+	code, err := Execute(DefaultShell(), "hostname", nil, &stdout, &stderr)
+	if err != nil || code != 0 {
+		t.Fatalf("Execute = %d, %v; stderr: %s", code, err, &stderr)
+	}
+	if strings.Contains(stdout.String(), "INJECTED") {
+		t.Fatalf("hostname.bat from the current folder ran: %q", &stdout)
+	}
+
+	stdout.Reset()
+	if _, err := Execute(DefaultShell(), `.\hostname`, nil, &stdout, &stderr); err != nil || !strings.Contains(stdout.String(), "INJECTED") {
+		t.Fatalf(`.\hostname should still run the script; got %q, %v`, &stdout, err)
 	}
 }

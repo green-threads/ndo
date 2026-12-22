@@ -4,6 +4,7 @@ package recipe
 
 import (
 	"errors"
+	"os"
 	"os/exec"
 	"strings"
 	"syscall"
@@ -25,11 +26,17 @@ func DefaultShell() []string {
 // outer quotes added here and read the rest as if it had been typed.
 // /V:OFF keeps ! plain text. It's the default, but the registry can change
 // it.
+//
+// NoDefaultCurrentDirectoryInExePath stops cmd from looking for a program
+// in the current folder before PATH. Otherwise a git.bat in a cloned repo
+// would run instead of git, even from a central recipe. A script in the
+// current folder now needs .\ in front of its name, as in PowerShell.
 func shellCommand(shell []string, command string) *exec.Cmd {
 	cmd := exec.Command(shell[0])
 	cmd.SysProcAttr = &syscall.SysProcAttr{
 		CmdLine: shell[0] + " /V:OFF /S " + strings.Join(shell[1:], " ") + ` "` + command + `"`,
 	}
+	cmd.Env = append(os.Environ(), "NoDefaultCurrentDirectoryInExePath=1")
 	return cmd
 }
 

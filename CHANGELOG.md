@@ -21,6 +21,15 @@ and this project follows [Semantic Versioning](https://semver.org/).
   screen with harmless-looking text. They are now shown as escapes such as
   `\x1b`, and so are characters that reverse the reading direction. The
   same goes for `--verbose`, `ndo var list` and error messages.
+- On Windows, a script in the current folder ran instead of the real
+  program of the same name, even from a central recipe: a `git.bat` in a
+  cloned repo took the place of `git`. Recipes now run with
+  `NoDefaultCurrentDirectoryInExePath=1`, so `cmd` looks only on `PATH`.
+
+### Changed
+
+- On Windows, a recipe that runs a script from the current folder by its
+  bare name (`build.bat`) must now write `.\build.bat`.
 
 ### Fixed
 
