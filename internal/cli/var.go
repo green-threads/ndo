@@ -183,9 +183,9 @@ func runVarList(deps Deps, stdout io.Writer, group string, local, central bool) 
 		}
 		sort.Strings(keys)
 
-		fmt.Fprintf(stdout, "%s:\n", styler.BoldCyan(g))
+		fmt.Fprintf(stdout, "%s:\n", styler.BoldCyan(visible(g, "")))
 		for _, k := range keys {
-			fmt.Fprintf(stdout, "    %s: %s\n", k, styler.Dim(rf.Vars[g][k]))
+			fmt.Fprintf(stdout, "    %s: %s\n", visible(k, ""), styler.Dim(visible(rf.Vars[g][k], "")))
 		}
 	}
 	return nil

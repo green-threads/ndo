@@ -59,11 +59,11 @@ func runRecipe(deps Deps, stdout, stderr io.Writer, name string, args []string) 
 			if _, isLocal := res.Local.Recipes[n]; isLocal {
 				source = res.LocalPath
 			}
-			fmt.Fprintf(stderr, "# %s (from %s)\n", n, source)
+			fmt.Fprintf(stderr, "# %s (from %s)\n", visible(n, ""), visible(source, ""))
 		}
 
 		if flagDryRun {
-			fmt.Fprintln(stdout, command)
+			fmt.Fprintln(stdout, visible(command, "\n\t"))
 			continue
 		}
 

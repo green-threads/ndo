@@ -58,10 +58,11 @@ func runList(deps Deps, stdout io.Writer, local, central bool) error {
 
 	for _, name := range names {
 		r := rf.Recipes[name]
+		shown, command := styler.BoldCyan(visible(name, "")), visible(r.Command, "")
 		if r.Description != "" {
-			fmt.Fprintf(stdout, "%s\t%s\t%s\n", styler.BoldCyan(name), r.Command, styler.Dim(r.Description))
+			fmt.Fprintf(stdout, "%s\t%s\t%s\n", shown, command, styler.Dim(visible(r.Description, "")))
 		} else {
-			fmt.Fprintf(stdout, "%s\t%s\n", styler.BoldCyan(name), r.Command)
+			fmt.Fprintf(stdout, "%s\t%s\n", shown, command)
 		}
 	}
 	return nil

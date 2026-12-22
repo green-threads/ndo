@@ -16,6 +16,11 @@ and this project follows [Semantic Versioning](https://semver.org/).
   let an argument run its own commands, because they cancel the quotes
   ndo adds. `ndo add` and running such a recipe now stop with an error that
   says to remove the quotes. `{{msg|raw}}` is not affected.
+- `ndo list` and `--dry-run` printed control characters from a recipe file
+  as they were, so a hostile file could overwrite its real command on
+  screen with harmless-looking text. They are now shown as escapes such as
+  `\x1b`, and so are characters that reverse the reading direction. The
+  same goes for `--verbose`, `ndo var list` and error messages.
 
 ### Fixed
 

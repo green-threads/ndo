@@ -22,7 +22,7 @@ func PrintError(deps Deps, err error) {
 		settings = config.Settings{}
 	}
 	styler := newStyler(deps.Stderr, settings)
-	fmt.Fprintln(deps.Stderr, styler.Red(fmt.Sprintf("ndo: %v", err)))
+	fmt.Fprintln(deps.Stderr, styler.Red(visible(fmt.Sprintf("ndo: %v", err), "\n\t")))
 }
 
 // newStyler decides whether w should receive ANSI-colored output.
