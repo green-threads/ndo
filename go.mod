@@ -1,6 +1,6 @@
 module github.com/green-threads/ndo
 
-go 1.24.4
+go 1.27.5
 
 require (
 	github.com/pelletier/go-toml/v2 v2.4.3

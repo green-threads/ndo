@@ -19,7 +19,7 @@ change has the best chance of landing cleanly.
 
 ## Development setup
 
-Requires Go 1.24+.
+Requires Go 1.27.5+.
 
 ```bash
 git clone https://github.com/green-threads/ndo.git

@@ -10,7 +10,7 @@
 # ndo
 
 [![CI](https://github.com/green-threads/ndo/actions/workflows/ci.yml/badge.svg)](https://github.com/green-threads/ndo/actions/workflows/ci.yml)
-[![Go Reference](https://img.shields.io/badge/go-1.24-blue)](go.mod)
+[![Go Reference](https://img.shields.io/badge/go-1.27-blue)](go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-ndo.greenthreads.dev-1e6f5c)](https://ndo.greenthreads.dev)
 
@@ -119,7 +119,7 @@ go install github.com/green-threads/ndo/cmd/ndo@latest
 **Any platform — raw binary:**
 
 Download a prebuilt archive for your platform from the
-[Releases page](../../releases), or build from source (requires Go 1.24+):
+[Releases page](../../releases), or build from source (requires Go 1.27.5+):
 
 ```bash
 go build -o ndo ./cmd/ndo

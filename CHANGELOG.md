@@ -25,6 +25,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
   program of the same name, even from a central recipe: a `git.bat` in a
   cloned repo took the place of `git`. Recipes now run with
   `NoDefaultCurrentDirectoryInExePath=1`, so `cmd` looks only on `PATH`.
+- Releases are built with Go 1.27.5 instead of 1.24.4, which had known
+  flaws in code ndo uses, among them the certificate checks that protect
+  `ndo update`. Building from source now needs Go 1.27.5 or newer (the
+  `go` command fetches it by itself). CI now runs `govulncheck`.
 
 ### Changed
 
