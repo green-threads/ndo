@@ -153,7 +153,7 @@ Recipes added *without* `--local` go into the central file
 | **Local file** | `.ndo.toml`, found by searching upward from the current directory (git-style). Project-specific recipes. |
 | **Vars** | Named lookup tables (`[vars.<group>]`) that expand a positional argument into a longer value, keyed by param name. |
 | **Dependencies** | `depends = [...]` on a recipe — other recipes that run first, in order, deduped across the whole chain. See [`docs/recipe-format.md`](docs/recipe-format.md#dependencies). |
-| **Settings** | `~/.ndo/config.toml` — app behavior (shell, editor, color), never recipes. |
+| **Settings** | `~/.ndo/config.toml` — app behavior (editor, color), never recipes. |
 
 ## Command reference
 
@@ -351,10 +351,12 @@ permanently for your shell.
 
 ```toml
 [settings]
-shell = "sh -c"      # default: "sh -c" on Unix, "cmd /C" on Windows
 editor = "code -w"   # used by `ndo edit`; falls back to $EDITOR if unset
 color = true
 ```
+
+Recipes always run through `sh -c`, or `cmd /C` on Windows. A `shell` key in
+this file is accepted but has no effect yet.
 
 ### Environment variables
 

@@ -198,13 +198,15 @@ losing the rest of the central group.
 
 ```toml
 [settings]
-shell = "sh -c"      # default: "sh -c" on Unix, "cmd /C" on Windows
 editor = "code -w"   # used by `ndo edit`; falls back to $EDITOR if unset
 color = true
 ```
 
 This file holds app **behavior**, not recipes — kept separate so
 recipe-parsing code never has to deal with non-recipe keys.
+
+Recipes always run through `sh -c`, or `cmd /C` on Windows. A `shell` key in
+this file is accepted but has no effect yet.
 
 ## Environment variable overrides
 

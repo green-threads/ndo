@@ -44,6 +44,9 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - On Windows, a line break in an argument silently cut off the rest of the
   command. It's an error now, and so is an unpaired `"`: neither can safely
   go through `cmd`.
+- The README and docs described a `shell` setting that never had any
+  effect. They now say so: recipes always run through `sh -c`, or `cmd /C`
+  on Windows.
 
 ## [1.1.0] - 2026-08-23
 
