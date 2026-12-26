@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-26
+
 ### Security
 
 - On Windows, a crafted argument could run a second command. `cmd` expands
